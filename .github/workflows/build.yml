@@ -1,0 +1,52 @@
+name: Build Wingman APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract source
+        run: unzip -o Wingman_AI_v0.1.1_build_ready.zip -d source
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Install Android SDK
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-35" "build-tools;34.0.0"
+
+      - name: Compile APK
+        working-directory: source/android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare APK
+        run: |
+          mkdir -p dist
+          cp source/android/app/build/outputs/apk/debug/app-debug.apk dist/Wingman_AI.apk
+
+      - name: Verify APK
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify dist/Wingman_AI.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wingman-AI-APK
+          path: dist/Wingman_AI.apk
+          if-no-files-found: error
