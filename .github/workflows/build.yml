@@ -29,8 +29,16 @@ jobs:
 
       - name: Install Android SDK
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35" "build-tools;34.0.0"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;34.0.0"
+
+      - name: Verify build tools
+        run: |
+          java -version
+          gradle --version
+          ls source/android
 
       - name: Compile APK
         working-directory: source/android
